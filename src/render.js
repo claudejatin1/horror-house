@@ -1,8 +1,8 @@
 // Renderer, room-clipped lights, patched materials and the post stack.
-import { THREE, G, clamp, damp, V } from './core.js';
+import { THREE, G, clamp, damp, V, fitFov } from './core.js';
 import { noiseTexture } from './textures.js';
 
-const SHADOWED = 2, CLIPPED = 4, FX = 2, N = SHADOWED + CLIPPED + FX;
+const SHADOWED = G.mobile ? 1 : 2, CLIPPED = 4, FX = G.mobile ? 1 : 2, N = SHADOWED + CLIPPED + FX;
 const shared = {
   uLBMin: { value: Array.from({ length: N }, () => V(-1e4, -1e4, -1e4)) },
   uLBMax: { value: Array.from({ length: N }, () => V(1e4, 1e4, 1e4)) },
@@ -119,7 +119,7 @@ export class Renderer {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping;
     r.autoClear = false; r.info.autoReset = false;
     shared.uNoise.value = noiseTexture();
-    this.scale = 1; this.fps = 60;
+    this.scale = G.mobile ? .85 : 1; this.fps = 60;
     this.fx = { drunk: 0, hurt: 0, rage: 0, cold: 0, desat: 0, fade: 1, flash: 0, warp: 0, roll: 0, white: 0, dream: 0 };
     this.composite = fsMat(COMPOSITE, {
       t: { value: null }, b: { value: null }, uT: { value: 0 }, uAsp: { value: 1 }, uExp: { value: 1 },
@@ -138,11 +138,11 @@ export class Renderer {
     this.slots = [];
     for (let i = 0; i < N; i++) {
       const l = new THREE.PointLight(0xffffff, 0, 14, 1.8); l.layers.enable(1); l.position.y = 500;
-      if (i < SHADOWED) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; l.shadow.normalBias = 0.03; l.shadow.radius = 2.5; l.shadow.camera.near = 0.08; l.shadow.autoUpdate = false; l.shadow.camera.layers.enable(2); }
+      if (i < SHADOWED) { l.castShadow = true; l.shadow.mapSize.setScalar(G.mobile ? 256 : 512); l.shadow.bias = -0.004; l.shadow.normalBias = 0.03; l.shadow.radius = 2.5; l.shadow.camera.near = 0.08; l.shadow.autoUpdate = false; l.shadow.camera.layers.enable(2); }
       g.add(l); this.slots.push({ l, lamp: null, fade: 0, i });
     }
     this.fxSlots = this.slots.slice(SHADOWED + CLIPPED).map(s => Object.assign(s, { life: 0, max: 1, power: 0 }));
-    const s = this.spot = new THREE.SpotLight(0xffe9c8, 0, 24, 0.5, 0.55, 1.0); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0015; s.shadow.normalBias = 0.02; s.shadow.camera.near = 0.15; s.shadow.radius = 2; s.layers.enable(1); s.shadow.camera.layers.enable(5);
+    const s = this.spot = new THREE.SpotLight(0xffe9c8, 0, 24, 0.5, 0.55, 1.0); s.castShadow = true; s.shadow.mapSize.setScalar(G.mobile ? 512 : 1024); s.shadow.bias = -0.0015; s.shadow.normalBias = 0.02; s.shadow.camera.near = 0.15; s.shadow.radius = 2; s.layers.enable(1); s.shadow.camera.layers.enable(5);
     g.add(s, s.target);
     this.hemi = new THREE.HemisphereLight(0x5a6c90, 0x2a2018, 0.42); this.hemi.layers.enable(1); g.add(this.hemi);
   }
@@ -194,12 +194,12 @@ export class Renderer {
     this.r.setPixelRatio(1); this.r.setSize(w, h, false);
     const W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr));
     if (this.rt) { this.rt.dispose(); this.b1.dispose(); this.b2.dispose(); this.c1.dispose(); this.c2.dispose(); }
-    const o = { type: THREE.HalfFloatType, depthBuffer: true, samples: q === 'low' || q === 'medium' ? 0 : 4 };
+    const o = { type: THREE.HalfFloatType, depthBuffer: true, samples: q === 'low' || q === 'medium' || G.mobile && q === 'auto' ? 0 : 4 };
     this.rt = new THREE.WebGLRenderTarget(W, H, o);
     const m = (d) => new THREE.WebGLRenderTarget(Math.max(2, W / d | 0), Math.max(2, H / d | 0), { type: THREE.HalfFloatType, depthBuffer: false });
     this.b1 = m(4); this.b2 = m(4); this.c1 = m(12); this.c2 = m(12);
     this.r.setSize(Math.max(W, 2), Math.max(H, 2), false); // output matches internal res, CSS scales it
-    G.camera.aspect = w / h; this.armCam.aspect = w / h; this.armCam.updateProjectionMatrix(); G.camera.updateProjectionMatrix();
+    G.camera.aspect = w / h; this.armCam.aspect = w / h; this.armCam.fov = fitFov(58, w / h, .8); this.armCam.updateProjectionMatrix(); G.camera.updateProjectionMatrix();
   }
   warm() { this.r.setRenderTarget(this.rt); this.r.compile(G.scene, G.camera); const f = G.scene.fog; G.scene.fog = null; this.r.compile(G.scene, this.armCam); G.scene.fog = f; this.r.setRenderTarget(null); } // compile every shader up front
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.fsScene, this.fsCam); }
@@ -208,6 +208,8 @@ export class Renderer {
     this.adaptT = (this.adaptT || 0) + dt;
     if (G.settings.quality !== 'auto' || this.adaptT < 2.5 || this.pr) return;
     this.adaptT = 0; const s = this.scale;
+    // a phone in battery saver is locked to 30: shrinking the picture will not help, so stop trying
+    if (G.mobile && this.fps > 28 && this.fps < 31.5) { if (this.cap30 === undefined) this.cap30 = 0; if (++this.cap30 > 2) { if (s < .7) { this.scale = .7; this.resize(); } return; } } else this.cap30 = 0;
     if (this.fps < 42) this.scale = Math.max(0.45, s * 0.84); else if (this.fps > 57 && s < 1) this.scale = Math.min(1, s * 1.08);
     if (this.scale < .55 && this.fps < 38) this.lowShadows = true; if (Math.abs(this.scale - s) > 0.02) { const l = this.lowShadows; this.resize(); this.lowShadows ||= l; }
   }

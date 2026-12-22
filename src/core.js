@@ -6,12 +6,16 @@ export const G = {
   time: 0, dt: 0, state: 'boot', slow: 1, slowT: 0, hitstop: 0,
   settings: { sens: 1, vol: 0.85, fov: 78, bright: 1, quality: 'auto', diff: 1, voice: 'mumble', shake: 1, flash: true },
   ghosts: [], tasks: [],
+  mobile: !!globalThis.MOBILE, // set by mobile.html
+  tx: s => s, // rewrites key names in on-screen text (src/mobile.js)
 };
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+// tall screens get a wider vertical view so the sides are not cropped away
+export const fitFov = (v, aspect, k = .5) => aspect >= 1 ? v : Math.atan(Math.tan(v * Math.PI / 360) * aspect ** -k) * 360 / Math.PI;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };

@@ -4,19 +4,26 @@ A first-person horror brawler that runs in the browser. You are Brick Maddox: en
 
 Five chapters, five kinds of ghost, a three-phase final boss, 15 documents, 6 eviction notices and four endings (one of them secret).
 
-## Run it
+## Play it
+
+- Computer: https://claudejatin1.github.io/horror-house/
+- Phone or tablet: https://claudejatin1.github.io/horror-house/mobile.html
+
+Phones that open the first link are sent to the mobile page. Add `?desktop` to stay on the computer version.
+
+## Run it yourself
 
 **Quickest:** build the single file once, then double click it. No server needed.
 
 ```
 npm install
-npm run build        # writes dist/the-house-wont-let-you-die.html
+npm run build        # writes one file for computers and one for phones to dist/
 ```
 
 **From source:** needs Node 18 or newer and nothing else.
 
 ```
-npm start            # http://localhost:8080
+npm start            # http://localhost:8080 and http://localhost:8080/mobile.html
 ```
 
 Use a current Chrome, Edge, Firefox or Safari with hardware acceleration on. Headphones help. If it runs slowly, set Graphics to Low in Settings.
@@ -38,7 +45,21 @@ Use a current Chrome, Edge, Firefox or Safari with hardware acceleration on. Hea
 | G | Drink something. It never helps |
 | Tab, Esc | Journal and pockets, pause |
 
-J and K stand in for the mouse buttons. Gamepads and touch screens work too.
+J and K stand in for the mouse buttons. Gamepads work too.
+
+### Touch controls (mobile page)
+
+| Touch | Action |
+| --- | --- |
+| Left thumb | Move. Push past the ring to run |
+| Right thumb | Drag anywhere to look, including from the Punch button |
+| Punch | Punch. Hold and let go for a haymaker |
+| Grab | Pick up and throw furniture, later ghosts |
+| The button in the middle | Appears when there is something to open, read, take or finish |
+| Roar, Jump, Ground, Smash, Rage, Drink | As on the keyboard. Smash and Rage appear once unlocked, Drink when you carry a bottle |
+| Top corner | Flashlight, journal, pause |
+
+Settings has aim assist, vibration and a left-handed layout. It plays upright, but sideways shows more of the house.
 
 ## Endings (spoilers)
 
@@ -70,5 +91,6 @@ Three.js with plain ES modules. There are no image, model or sound files: textur
 | `src/render.js`, `src/fx.js`, `src/textures.js`, `src/sculpt.js` | Lighting, effects, materials, bodies |
 | `src/audio.js` | All sound |
 | `src/ui.js` | Menus, HUD, journal |
+| `mobile.html`, `mobile.css`, `src/mobile.js` | The phone page: touch controls and layout |
 
 Fonts: IM Fell English SC, Special Elite and Barlow Condensed (SIL Open Font License / Apache 2.0). Three.js is MIT licensed; see `vendor/three.LICENSE`.

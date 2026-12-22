@@ -6,6 +6,10 @@
 <meta name="claude:search" content="A first-person horror brawler that runs in the browser. You play Brick Maddox, an enormous man in bunny slippers who refuses to leave his haunted house and evicts its ghosts by hand. Five chapters, five kinds of ghost, a three-phase final boss and four endings.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="./style.css">
+<script>
+// Phones get the touch version. Add ?desktop to the address to stay here.
+if (/^http/.test(location.protocol) && !window.claude && !/desktop/.test(location.search) && matchMedia('(hover: none) and (pointer: coarse)').matches) location.replace('./mobile.html');
+</script>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>

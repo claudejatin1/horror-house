@@ -1,5 +1,5 @@
 // Brick Maddox: movement, fists, grabbing, finishers, and his mirror body.
-import { THREE, G, V, rand, clamp, lerp, damp, pick, smooth, angDiff, distXZ } from './core.js';
+import { THREE, G, V, rand, clamp, lerp, damp, pick, smooth, angDiff, distXZ, fitFov } from './core.js';
 import { sculptArm, sculptBrick, Rig } from './sculpt.js';
 import { patch, sharedU } from './render.js';
 import { canvasTex } from './textures.js';
@@ -99,7 +99,7 @@ export class Player {
     this.trauma = Math.max(0, this.trauma - dt * 1.7); const t2 = this.trauma ** 2, T = G.time * 34, kv = this.kickV, kk = this.kick; for (const a of ['x', 'y', 'z']) { kv[a] += (-kk[a] * 190 - kv[a] * 17) * dt; kk[a] += kv[a] * dt; }
     const c = G.camera, bob = this.onGround ? clamp(this.speed / 5) : 0, ph = this.stride * Math.PI; c.position.set(this.pos.x, this.pos.y + this.eye + (this.lift || 0) - this.dip + Math.abs(Math.sin(ph)) * .045 * bob - .02 * bob, this.pos.z); const sw = Math.cos(ph) * .025 * bob; c.position.x += Math.cos(this.yaw) * sw; c.position.z -= Math.sin(this.yaw) * sw; if (this.camOff) c.position.add(this.camOff);
     c.rotation.set(clamp(this.pitch + kk.x + Math.sin(T * 1.1) * .045 * t2, -1.55, 1.55), this.yaw + kk.y + Math.sin(T * .93) * .045 * t2, kk.z + Math.sin(T * 1.3) * .05 * t2 + Math.cos(ph) * .006 * bob + (this.rollT || 0) + Math.sin(G.time * .8) * .05 * this.drunk, 'YXZ');
-    const f = G.settings.fov + (this.speed > 4.5 ? 5 : 0) + (this.rage ? 9 : 0) - this.charging * 9 + this.fovK; this.fovK = damp(this.fovK, 0, 7, dt); this.fov = damp(this.fov || f, f, 9, dt); if (Math.abs(c.fov - this.fov) > .01) { c.fov = this.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
+    const f = G.settings.fov + (this.speed > 4.5 ? 5 : 0) + (this.rage ? 9 : 0) - this.charging * 9 + this.fovK; this.fovK = damp(this.fovK, 0, 7, dt); this.fov = damp(this.fov || f, f, 9, dt); const vf = fitFov(this.fov, c.aspect); if (Math.abs(c.fov - vf) > .01) { c.fov = vf; c.updateProjectionMatrix(); } c.updateMatrixWorld();
     const s = G.R.spot; s.intensity = this.flash ? damp(s.intensity, this.flashDip > 0 ? rand(0, 5) : 13, 20, dt) : 0; this.flashDip = Math.max(0, (this.flashDip || 0) - dt); const d = c.getWorldDirection(_a); s.position.copy(c.position).add(_b.set(-.22, -.28, 0).applyQuaternion(c.quaternion)); (this.spotT ??= V()).lerp(d, 1 - Math.exp(-16 * dt)); s.target.position.copy(s.position).addScaledVector(this.spotT, 6); s.target.updateMatrixWorld();
   }
   // ---- fighting
@@ -167,7 +167,7 @@ export class Player {
   interact() {
     const I = G.input, o = G.camera.position, f = this.forward(_c); let best = null, bs = 1e9; const w = G.world; if (this.busy) { G.ui.prompt(null); return; }
     const st = this.targets(2.9, .55).find(g => g.staggered && !g.hallu); if (st) { G.ui.prompt('E', 'FINISH HIM'); if (I.key('KeyE')) this.finish(st); return; }
-    const test = (p, r, reach = 2.6) => { const d = _a.subVectors(p, o), l = d.length(); if (l > reach + r) return 1e9; const a = d.divideScalar(l || 1).dot(f), need = Math.cos(Math.atan2(r, l) + .12); return a < need ? 1e9 : l - a * 4; };
+    const test = (p, r, reach = 2.6) => { const d = _a.subVectors(p, o), l = d.length(); if (l > reach + r) return 1e9; const a = d.divideScalar(l || 1).dot(f), need = Math.cos(Math.atan2(r, l) + (G.mobile ? .2 : .12)); return a < need ? 1e9 : l - a * 4; };
     for (const i of w.inter) { if (!i.on) continue; const p = i.pos.isVector3 ? i.pos : i.pos(); if (Math.abs(p.y - o.y) > 2.6) continue; const s = test(p, i.r); if (s < bs) { if (!G.phys.sight(o, _b.copy(p).addScaledVector(_a.subVectors(o, p).normalize(), .3))) continue; bs = s; best = i; } }
     if (!best) for (const d of w.doors) { if (d.broken) continue; const s = test(d.center, .7, 2.0); if (s < bs) { bs = s; best = { label: d.sealed ? 'Sealed' : d.locked && !(d.key && this.keys.has(d.key)) ? 'Locked — try knocking. With your fist.' : d.target ? 'Close' : d.locked ? 'Unlock' : 'Open', fn: () => d.toggle(this.pos) }; } }
     if (best) { G.ui.prompt('E', typeof best.label === 'function' ? best.label() : best.label); if (I.key('KeyE')) { if (best.on !== undefined) G.arms.play('use'); best.fn(best); if (best.once) w.drop(best); } } else G.ui.prompt(null); I.take('KeyE');
