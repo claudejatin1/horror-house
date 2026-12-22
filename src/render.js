@@ -187,7 +187,7 @@ export class Renderer {
     s.l.position.copy(L.pos); s.l.color.copy(L.color); s.l.intensity = L.level * L.power * s.fade; s.l.distance = L.range;
   }
   resize() {
-    const w = innerWidth || 2, h = innerHeight || 2, q = G.settings.quality;
+    const [w, h] = G.view(), q = G.settings.quality;
     const base = Math.min(devicePixelRatio || 1, q === 'ultra' ? 2 : 1.25);
     const pr = this.pr || base * (q === 'low' ? 0.55 : q === 'medium' ? 0.75 : this.scale);
     this.lowShadows = q === 'low';

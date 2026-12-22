@@ -59,7 +59,7 @@ J and K stand in for the mouse buttons. Gamepads work too.
 | Roar, Jump, Ground, Smash, Rage, Drink | As on the keyboard. Smash and Rage appear once unlocked, Drink when you carry a bottle |
 | Top corner | Flashlight, journal, pause |
 
-Settings has aim assist, vibration and a left-handed layout. It plays upright, but sideways shows more of the house.
+Settings has aim assist, vibration and a left-handed layout. The picture is always widescreen: hold the phone sideways, whether or not auto-rotate is on.
 
 ## Endings (spoilers)
 

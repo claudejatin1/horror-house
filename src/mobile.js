@@ -4,6 +4,14 @@ import { G, V, clamp } from './core.js';
 const root = document.getElementById('ui');
 Object.assign(G.settings, { bright: 1.1, assist: true, buzz: true, lefty: false });
 
+// ---- always widescreen ----------------------------------------------------
+// Phones often have auto-rotate off, and many browsers cannot lock the screen, so an upright phone gets the page laid on its side.
+const doc = document.documentElement; let turned = false;
+function turn() { turned = innerHeight > innerWidth; doc.classList.toggle('turned', turned); doc.style.setProperty('--w', innerHeight + 'px'); doc.style.setProperty('--h', innerWidth + 'px'); }
+G.view = () => turned ? [innerHeight || 2, innerWidth || 2] : [innerWidth || 2, innerHeight || 2];
+const at = e => turned ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; // finger position on the picture
+addEventListener('resize', turn); turn(); // registered before the renderer's own resize handler, so it sees the new size
+
 // ---- words: the story talks about keys, a phone has buttons ----------------
 const WORDS = [
   ['<b>WASD</b> move  <b>Mouse</b> look  <b>Shift</b> run  <b>E</b> use  <b>L</b> flashlight', '<b>Left thumb</b> move, push further to run  <b>Right thumb</b> look around'],
@@ -41,30 +49,30 @@ function down(k) {
   else if (k === 'jump') G.keys.Space = true; else if (k === 'pause') G.pause(); else if (k === 'bag') { if (!G.player.fin) { G.ui.inventory(); } } else I.q.add(KEY[k]);
 }
 function up(k) { if (k === 'punch') { G.input.l = false; aim = .16; } if (k === 'jump') G.keys.Space = false; }
-function stick(f, e) {
-  let x = (e.clientX - f.x) / R, y = (e.clientY - f.y) / R; const l = Math.hypot(x, y), I = G.input;
+function stick(f, q) {
+  let x = (q.x - f.x) / R, y = (q.y - f.y) / R; const l = Math.hypot(x, y), I = G.input;
   I.run = l > 1.15; if (l > 1) { x /= l; y /= l; } const k = l < .14 ? 0 : 1; I.stick = { x: x * k, y: y * k };
   nub.style.transform = `translate(${x * R}px,${y * R}px)`; ring.classList.toggle('run', I.run);
 }
 const lift = () => { ring.classList.remove('on', 'run'); ring.style.left = ring.style.top = ''; nub.style.transform = ''; G.input.stick = null; G.input.run = false; };
 pad.addEventListener('pointerdown', e => {
-  if (!live()) return; const b = e.target.closest('[data-k]'), left = (e.clientX < innerWidth * .44) !== !!G.settings.lefty;
+  if (!live()) return; const b = e.target.closest('[data-k]'), q = at(e), left = (q.x < G.view()[0] * .44) !== !!G.settings.lefty;
   try { pad.setPointerCapture(e.pointerId); } catch { /* finger already gone */ }
-  if (b) { b.classList.add('down'); fingers.set(e.pointerId, { k: b.dataset.k, b, lx: e.clientX, ly: e.clientY }); down(b.dataset.k); return; }
+  if (b) { b.classList.add('down'); fingers.set(e.pointerId, { k: b.dataset.k, b, lx: q.x, ly: q.y }); down(b.dataset.k); return; }
   if (left && ![...fingers.values()].some(f => f.move)) {
-    const f = { move: true, x: e.clientX, y: e.clientY }; fingers.set(e.pointerId, f); const r = pad.getBoundingClientRect(); ring.style.left = f.x - r.left + 'px'; ring.style.top = f.y - r.top + 'px'; ring.classList.add('on'); stick(f, e); return;
+    const f = { move: true, x: q.x, y: q.y }; fingers.set(e.pointerId, f); ring.style.left = f.x + 'px'; ring.style.top = f.y + 'px'; ring.classList.add('on'); stick(f, q); return;
   }
-  fingers.set(e.pointerId, { look: true, lx: e.clientX, ly: e.clientY, x: e.clientX, y: e.clientY, t: performance.now() });
+  fingers.set(e.pointerId, { look: true, lx: q.x, ly: q.y, x: q.x, y: q.y, t: performance.now() });
 });
 pad.addEventListener('pointermove', e => {
-  const f = fingers.get(e.pointerId); if (!f || !live()) return; if (f.move) { stick(f, e); return; }
+  const f = fingers.get(e.pointerId); if (!f || !live()) return; const q = at(e); if (f.move) { stick(f, q); return; }
   // quick flicks turn further than slow drags, so a half turn fits on a small screen
-  const dx = e.clientX - f.lx, dy = e.clientY - f.ly, k = 2.5 + Math.min(1.8, Math.hypot(dx, dy) * .09); f.lx = e.clientX; f.ly = e.clientY; G.input.mx += dx * k; G.input.my += dy * k * .8; if (Math.hypot(dx, dy) > 3) aim = Math.min(aim, .05);
+  const dx = q.x - f.lx, dy = q.y - f.ly, k = 2.5 + Math.min(1.8, Math.hypot(dx, dy) * .09); f.lx = q.x; f.ly = q.y; G.input.mx += dx * k; G.input.my += dy * k * .8; if (Math.hypot(dx, dy) > 3) aim = Math.min(aim, .05);
 });
 function end(e) {
-  const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId);
+  const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); const q = at(e), [w, h] = G.view();
   if (f.move) lift(); else if (f.k) { f.b.classList.remove('down'); up(f.k); }
-  else if (e.type === 'pointerup' && performance.now() - f.t < 220 && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 9 && Math.hypot(e.clientX - innerWidth / 2, e.clientY - innerHeight / 2) < 110 && G.ui.pl && live()) G.input.q.add('KeyE'); // tap the thing itself
+  else if (e.type === 'pointerup' && performance.now() - f.t < 220 && Math.hypot(q.x - f.x, q.y - f.y) < 9 && Math.hypot(q.x - w / 2, q.y - h / 2) < 110 && G.ui.pl && live()) G.input.q.add('KeyE'); // tap the thing itself
 }
 pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
 // no ghost clicks, magnifiers, pinches or double-tap zooms while playing
@@ -89,8 +97,12 @@ function sync(dt) {
 let t0 = 0; function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (G.ready) sync(dt); } requestAnimationFrame(loop); G.padSync = sync;
 
 // ---- phone things ------------------------------------------------------------------
-const doc = document.documentElement;
-if (document.fullscreenEnabled && doc.requestFullscreen) G.fullscreen = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await doc.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } } catch { /* the browser said no, play in the page */ } };
+const fill = async () => { try { await doc.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* the browser said no, play in the page */ } };
+if (document.fullscreenEnabled && doc.requestFullscreen) {
+  G.fullscreen = () => document.fullscreenElement ? document.exitFullscreen().catch(() => { }) : fill();
+  // starting or resuming a game takes the whole screen
+  root.addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; if (/^(go\d|ch\d|continue|resume)$/.test(a || '') && !document.fullscreenElement) fill(); }, true);
+}
 let awake = null; const wake = async () => { try { if (!awake || awake.released) awake = await navigator.wakeLock?.request('screen'); } catch { awake = null; } };
 addEventListener('pointerup', () => { if (!G.ready) return; const c = G.audio?.c; if (c && c.state !== 'running' && G.state !== 'pause') c.resume?.().catch?.(() => { }); if (G.state === 'play') wake(); }); // phones stop sound after a call or a lock
 

@@ -7,6 +7,7 @@ export const G = {
   settings: { sens: 1, vol: 0.85, fov: 78, bright: 1, quality: 'auto', diff: 1, voice: 'mumble', shake: 1, flash: true },
   ghosts: [], tasks: [],
   mobile: !!globalThis.MOBILE, // set by mobile.html
+  view: () => [innerWidth || 2, innerHeight || 2], // size of the picture (mobile.js swaps it when the page is turned)
   tx: s => s, // rewrites key names in on-screen text (src/mobile.js)
 };
 
