@@ -196,7 +196,7 @@ export function sculptGhost(kind) {
     if (kind === 'crawler') for (let i = -2; i <= 2; i++) { s.cone('head', [i * .0095, hy - .03, .078], [i * .009, hy - .05, .08], .005, .002, 0xc9bb94, .002, { pri: .02 }); s.cone('jaw', [i * .0095, hy - .125, .078], [i * .009, hy - .105, .08], .005, .002, 0xc9bb94, .002, { pri: .02 }); }
     if (kind === 'crawler') for (let i = 0; i < 9; i++) { const a = -2.4 + i * .6 + Math.PI; s.cone('head', [Math.sin(a) * .06, hy + .06, Math.cos(a) * .06 - .015], [Math.sin(a) * .11, hy - .16 - (i % 3) * .05, Math.cos(a) * .09 - .05], .022, .005, 0x120d0b, .018); }
     if (kind === 'possessed') { s.ell('head', [0, hy + .12, -.01], [.125, .012, .125], 0x0d0b0b, .008, { pri: .01 }).cone('head', [0, hy + .12, -.01], [0, hy + .23, -.015], .078, .083, 0x0d0b0b, .008, { pri: .01 }); }
-    if (kind === 'tenant') s.ell('head', [0, hy + .03, -.025], [.088, .1, .095], 0x2b2a30, .02).cone('head', [0, hy, -.07], [0, hy - .3, -.1], .06, .02, 0x2b2a30, .04);
+    if (kind === 'tenant') s.ell('head', [0, hy + .03, -.025], [.088, .1, .095], 0x2b2a30, .02).cone('head', [0, hy, -.03], [0, hy - .3, -.085], .05, .02, 0x2b2a30, .03);
   }
   s.mirror((m, L) => {
     const a = J['uarm' + L], b = J['farm' + L], h = J['hand' + L], c = g.suit || g.nan ? D : C; s.cone('chest', [m * .03, y(1.44), -.03], a, r(.05), r(.05), c, .07).ell('uarm' + L, a, [r(.055), r(.055), r(.055)], c, .07);

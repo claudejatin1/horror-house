@@ -17,6 +17,12 @@ function block() {
   for (let i = 0; i < t.count; i++) { if (n.getY(i) > .5) t.setY(i, .93 + t.getY(i) * .04); else if (n.getY(i) < -.5) t.setY(i, .04 + t.getY(i) * .04); }
   return geo;
 }
+// Turns a face pivot so its picture side points straight at the player's eyes, upright, whatever the head or body under it is doing.
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+export function facePlayer(pivot) {
+  pivot.getWorldPosition(_p).subVectors(G.camera.position, _p); const flat = Math.hypot(_p.x, _p.z); if (flat < 1e-4) return;
+  pivot.parent.getWorldQuaternion(_q).invert(); pivot.quaternion.setFromEuler(_e.set(-Math.atan2(_p.y, flat), Math.atan2(_p.x, _p.z), 0, 'YXZ')).premultiply(_q);
+}
 // u: the wearer's uniforms, shared so that the face dissolves, flashes and jitters with the body
 export function ghostFace(u, half, rim, tint = 0xa39b90) {
   if (!tex) return null; const m = patch(new THREE.MeshStandardMaterial({ map: tex, color: tint, roughness: .9, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .02 }), 'ghost', { uRim: new THREE.Color(rim), uRimP: .3, uVein: 0, uPore: 0, uFade: 0, uSolid: .1 });
