@@ -1,7 +1,9 @@
-// Every sound is synthesised with WebAudio: no samples, no downloads.
+// Sound is synthesised with WebAudio, except the ghosts' own voice, which is the recording in assets/ghosts/voice.mp3.
 import { G, V, rand, clamp, pick, damp } from './core.js';
+import { VOICE } from './ghostmedia.js';
 
 const VOW = { a: [730, 1090, 2440], e: [530, 1840, 2480], i: [300, 2200, 2960], o: [480, 900, 2410], u: [320, 870, 2240], y: [360, 1900, 2700] };
+const LINES = [[.14, 6.42], [6.86, 5.24]]; // the two halves of the recording, split at its pause: [start, seconds]
 export class Audio {
   constructor() { this.ok = false; this.tension = 0; this.combat = 0; this.hush = 0; this.loops = {}; this.next = 0; this.beat = 0; this.dripT = 2; this.tenseT = 5; }
   init() {
@@ -11,7 +13,20 @@ export class Audio {
     const ir = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / d.length; l += (Math.random() * 2 - 1 - l) * (.75 - t * .62); d[i] = l * Math.pow(1 - t, 3.2) * (i < 900 ? i / 900 : 1); } }
     this.rev = c.createConvolver(); this.rev.buffer = ir; this.revG = c.createGain(); this.revG.gain.value = .4; this.rev.connect(this.revG).connect(m); this.sfx = c.createGain(); this.sfx.connect(m); this.amb = c.createGain(); this.amb.connect(m); this.mus = c.createGain(); this.mus.gain.value = 0; this.mus.connect(m); const ms = c.createGain(); ms.gain.value = .25; this.mus.connect(ms).connect(this.rev);
     this.dist = c.createWaveShaper(); this.dist.curve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 5)); const md = c.createGain(); md.gain.value = .3; this.dist.connect(md).connect(this.mus);
-    this.bed();
+    this.bed(); this.vo = null; this.voT = .4; this.voN = 0;
+    try { c.decodeAudioData(Uint8Array.from(atob(VOICE), q => q.charCodeAt(0)).buffer, b => { this.rec = b; }, () => { }); } catch { /* the synthesised voices still work */ }
+  }
+  // ---- the ghosts' recorded voice: one ghost at a time, following whoever is speaking
+  haunt(g) {
+    if (!this.ok || !this.rec || this.vo) return false; const c = this.c, [a, d] = LINES[this.voN++ % LINES.length], s = c.createBufferSource(), v = this.g(1.25), p = c.createPanner(), w = this.g(.5); s.buffer = this.rec; p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 3; p.rolloffFactor = .8;
+    s.connect(v).connect(p).connect(this.sfx); p.connect(w).connect(this.rev); s.start(0, a, d); const o = this.vo = { g, v, p, s }; s.onended = () => { if (this.vo === o) this.vo = null; }; this.voT = rand(7, 13); this.follow(); return true;
+  }
+  follow() { const o = this.vo, q = o.g.center(_e); o.p.positionX.value = q.x; o.p.positionY.value = q.y; o.p.positionZ.value = q.z; }
+  hushGhost(t = .2) { const o = this.vo; if (!o) return; this.vo = null; o.v.gain.setTargetAtTime(0, this.t, t / 3); try { o.s.stop(this.t + t * 2); } catch { /* already over */ } }
+  updateVoice(dt) {
+    if (this.vo) { if (this.vo.g.dead || this.vo.g.gone || !['play', 'cine'].includes(G.state)) this.hushGhost(); else this.follow(); return; }
+    if (G.state !== 'play' || G.dlg?.scene || G.player.dead || (this.voT -= dt) > 0) return; let best = null, bd = 15;
+    for (const g of G.ghosts) { if (!g.engaged || !g.present || g.kind === 'nan' || g.n?.startsWith('hand')) continue; const d = g.center(_e).distanceTo(G.camera.position) - (g.kind === 'boss' ? 8 : 0); if (d < bd) { bd = d; best = g; } } if (best) this.haunt(best); else this.voT = .3;
   }
   setVol() { if (this.ok) this.master.gain.setTargetAtTime(G.settings.vol * 1.1, this.c.currentTime, .05); }
   get t() { return this.c.currentTime; }
@@ -35,9 +50,9 @@ export class Audio {
   }
   update(dt) {
     if (!this.ok || this.c.state !== 'running') return; const c = this.c, l = c.listener, cam = G.camera, d = cam.getWorldDirection(_d), p = cam.position, t = c.currentTime; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = d.x; l.forwardY.value = d.y; l.forwardZ.value = d.z; l.upY.value = 1; l.upX.value = l.upZ.value = 0; } else l.setPosition?.(p.x, p.y, p.z);
-    this.hush = Math.max(0, this.hush - dt); const r = G.player?.room, tone = r?.tone, q = this.hush > 0 ? .04 : 1, L = this.L, set = (a, v, k = .5) => a.setTargetAtTime(v, t, k); const under = r && r.y0 < -1, S = c => tone === c ? 1 : 0;
+    this.updateVoice(dt); this.hush = Math.max(0, this.hush - dt); const r = G.player?.room, tone = r?.tone, q = this.hush > 0 ? .04 : 1, L = this.L, set = (a, v, k = .5) => a.setTargetAtTime(v, t, k); const under = r && r.y0 < -1, S = c => tone === c ? 1 : 0;
     set(L.wind.g, (under ? .06 : r?.y0 > 6 ? .55 : .2) * q * (.7 + .5 * Math.sin(G.time * .23) * Math.sin(G.time * .11))); set(L.wind.f, 330 + 160 * Math.sin(G.time * .31), 1); set(L.rain.g, (under ? 0 : r?.y0 > 6 ? .03 : .011) * q); set(L.low.g, (.35 + this.tension * .4) * q); set(L.boiler.g, S('boiler') * .7 * q); set(L.hum.g, S('hum') * .016 * q * (.7 + Math.random() * .3), .05);
-    set(this.droneG.gain, (.05 + this.tension * .16) * q * (1 - this.combat * .6)); set(this.droneF.frequency, 120 + this.tension * 260 + 40 * Math.sin(G.time * .4)); set(this.tensG.gain, Math.max(0, this.tension - .45) * .11 * q * (1 - this.combat)); set(this.revG.gain, (r?.reverb ?? .3) * .9); set(this.mus.gain, G.state === 'play' || G.state === 'cine' ? this.combat * .5 : 0, .4);
+    set(this.droneG.gain, (.05 + this.tension * .16) * q * (1 - this.combat * .6)); set(this.droneF.frequency, 120 + this.tension * 260 + 40 * Math.sin(G.time * .4)); set(this.tensG.gain, Math.max(0, this.tension - .45) * .11 * q * (1 - this.combat)); set(this.revG.gain, (r?.reverb ?? .3) * .9); set(this.mus.gain, G.state === 'play' || G.state === 'cine' ? this.combat * (this.vo ? .28 : .5) : 0, .4);
     const tv = G.world?.tv; if (tv && !tv.dead) { this.tvP.positionX.value = tv.pos.x; this.tvP.positionY.value = tv.pos.y; this.tvP.positionZ.value = tv.pos.z; set(this.tvG.gain, G.world.tvLamp.on ? .05 * q : 0, .05); } else set(this.tvG.gain, 0);
     if (G.state !== 'play') return; this.dripT -= dt; if (this.dripT < 0) { this.dripT = rand(1.5, 5); if (tone === 'drip') this.drip(V(p.x + rand(-4, 4), p.y - 1, p.z + rand(-4, 4))); if (tone === 'heart') this.heart(.5); }
     if (this.combat > .05) this.music(); else this.next = 0;
@@ -89,4 +104,4 @@ export class Audio {
     amp.gain.setTargetAtTime(0, t, .03); for (const q of [src, src2, vib]) { q.start(t00); q.stop(t + .3); } return t - t00;
   }
 }
-const _d = V();
+const _d = V(), _e = V();

@@ -78,7 +78,7 @@ Brick has schizophrenia. The haunting is a separate thing and the story says so 
 
 ## How it is built
 
-Three.js with plain ES modules. There are no image, model or sound files: textures, bodies, furniture, music and voices are all generated in code when the game loads.
+Three.js with plain ES modules. Textures, bodies, furniture, music and most sounds are generated in code when the game loads. The two exceptions are the ghosts' face and voice, which come from `assets/ghosts`. To change them, replace `face.jpg` or `voice.mp3` there and run `npm run assets`.
 
 | File | What is in it |
 | --- | --- |
@@ -86,6 +86,7 @@ Three.js with plain ES modules. There are no image, model or sound files: textur
 | `src/story.js`, `src/lore.js`, `src/dialogue.js` | Chapters, endings, documents, lines |
 | `src/player.js` | Movement, fists, grabbing, finishers, the mirror body |
 | `src/ghosts.js`, `src/boss.js` | Enemy behaviour |
+| `src/ghostface.js`, `src/ghostmedia.js` | The ghosts' cloth face, and the packed picture and recording (generated) |
 | `src/horror.js` | The director that picks scares, real and imagined |
 | `src/layout.js`, `src/house.js`, `src/furniture.js`, `src/kit.js`, `src/props.js` | The house |
 | `src/render.js`, `src/fx.js`, `src/textures.js`, `src/sculpt.js` | Lighting, effects, materials, bodies |

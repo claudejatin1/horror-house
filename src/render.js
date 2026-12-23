@@ -23,7 +23,7 @@ const lightsChunk = THREE.ShaderChunk.lights_fragment_begin.replace(
 export function patch(mat, kind = 'prop', extra = {}) {
   const u = mat.userData.u = {};
   for (const k in extra) u[k] = { value: extra[k] };
-  if (kind === 'ghost') { u.uDissolve ??= { value: 0 }; u.uRim ??= { value: new THREE.Color(0x88bbff) }; u.uRimP ??= { value: 1 }; u.uAlpha ??= { value: 1 }; u.uJit ??= { value: 0 }; u.uFlash ??= { value: 0 }; u.uFade ??= { value: 0 }; }
+  if (kind === 'ghost') { u.uDissolve ??= { value: 0 }; u.uRim ??= { value: new THREE.Color(0x88bbff) }; u.uRimP ??= { value: 1 }; u.uAlpha ??= { value: 1 }; u.uJit ??= { value: 0 }; u.uFlash ??= { value: 0 }; u.uFade ??= { value: 0 }; u.uSolid ??= { value: 0 }; }
   const skin = kind === 'skin' || kind === 'ghost';
   if (skin) { u.uVein ??= { value: 0.5 }; u.uPore ??= { value: 1 }; u.uBS ??= { value: 1 }; }
   mat.onBeforeCompile = sh => {
@@ -56,7 +56,7 @@ export function patch(mat, kind = 'prop', extra = {}) {
             float v = max( smoothstep( 0.055, 0.0, abs( a.g - 0.5 ) ), 0.7 * smoothstep( 0.05, 0.0, abs( a.b - 0.47 ) ) );
             return v * uVein * 0.0022 + ( b.r * 0.0016 + b.b * 0.0010 ) * uPore + a.r * 0.004 * uPore;
           }` : ''}
-        ${kind === 'ghost' ? 'uniform float uDissolve, uRimP, uAlpha, uFlash, uFade; uniform vec3 uRim;' : ''}
+        ${kind === 'ghost' ? 'uniform float uDissolve, uRimP, uAlpha, uFlash, uFade, uSolid; uniform vec3 uRim;' : ''}
         ${extra.uTat ? 'uniform sampler2D uTat; uniform vec4 uTatR;' : ''}`)
       .replace('#include <lights_fragment_begin>', lightsChunk);
     if (kind === 'arch') f = f.replace('#include <map_fragment>', `#include <map_fragment>
@@ -98,7 +98,7 @@ export function patch(mat, kind = 'prop', extra = {}) {
           if ( dn < dz - 0.02 ) discard;
           float al = uAlpha * ( 1.0 - uFade * smoothstep( 0.75, 0.0, vBP.y ) );
           float bn = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) + uTime * 3.7 ) );
-          if ( al * ( 0.92 + 0.5 * fr ) < bn ) discard;
+          if ( al * ( 0.92 + 0.5 * fr + uSolid ) < bn ) discard;
           outgoingLight += uRim * uRimP * ( fr * 0.9 + 0.02 );
           outgoingLight += uRim * 5.0 * smoothstep( 0.1, 0.0, dn - dz ) * step( 0.01, uDissolve );
           outgoingLight = mix( outgoingLight, vec3( 2.4, 2.2, 2.0 ), uFlash );

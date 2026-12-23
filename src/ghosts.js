@@ -2,6 +2,7 @@
 import { THREE, G, V, rand, clamp, lerp, damp, pick, smooth, angDiff, distXZ } from './core.js';
 import { sculptGhost, Rig } from './sculpt.js';
 import { patch } from './render.js';
+import { ghostFace, EYES, eyeZ } from './ghostface.js';
 
 const cache = {}; export const bodies = k => cache[k] ??= sculptGhost(k);
 const _a = V(), _b = V(), _c = V(), _d = V(), UP = V(0, 1, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
@@ -9,7 +10,7 @@ const KIND = {
   tenant: { hp: 38, rad: .45, rim: 0x6fa8e0, eye: 0xbfe4ff, color: 0x8fc4ff, scale: 1, rough: .7, fade: 1 },
   crawler: { hp: 44, rad: .5, rim: 0x6a7f9c, eye: 0xffe9b0, color: 0xd8e8c0, scale: 1, rough: .4 },
   possessed: { hp: 250, rad: .55, rim: 0x7a2418, eye: 0xff5a20, color: 0xff8a5a, scale: 1, rough: .6, big: true },
-  shadow: { hp: 95, rad: .5, rim: 0x3a2064, eye: 0xffffff, color: 0xb090ff, scale: 1, rough: 1 },
+  shadow: { hp: 95, rad: .5, rim: 0x3a2064, eye: 0xffffff, color: 0xb090ff, scale: 1, rough: 1, sheet: 0x5a5070 },
   nan: { hp: 1e9, rad: .4, rim: 0x9ac0ff, eye: 0, color: 0xc0dcff, scale: 1, rough: .7, fade: 1 },
 };
 export function spot(min = 2.5, max = 6, mode = 'any', origin) { // a free place to stand near the player
@@ -23,7 +24,7 @@ export class Ghost {
     const K = KIND[kind], B = bodies(kind); Object.assign(this, { kind, K, o, isGhost: true, hallu: !!o.hallu, pos: pos.clone(), vel: V(), yaw: o.yaw ?? 0, h: B.h, r: .34, rad: K.rad, hp: K.hp * (o.hp || 1) * [.8, 1, 1.25][G.settings.diff], big: !!K.big, color: K.color, state: 'spawn', t: 0, dead: false, stag: 0, spin: 0, pitchA: 0, squash: 0, jolt: 0, dis: 1, disT: 0, alpha: 1, phase: rand(9), cool: rand(.4, 1.6), stuck: 0, engaged: o.engaged ?? true, step: .45 }); this.maxhp = this.hp; this.prev = pos.clone(); this.life = 0;
     const mat = this.mat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: K.rough }), 'ghost', { uRim: new THREE.Color(K.rim), uRimP: kind === 'shadow' ? 1.2 : .55, uDissolve: 1, uAlpha: 1, uJit: 0, uFlash: 0, uFade: K.fade ? 1 : 0, uVein: .8, uBS: 1.6 }); this.u = mat.userData.u;
     this.rig = new Rig(B.geo, B.J, mat); this.rig.mesh.castShadow = !this.hallu && kind !== 'nan'; this.obj = new THREE.Group(); this.tilt = new THREE.Group(); this.tilt.add(this.rig.root); this.obj.add(this.tilt); G.scene.add(this.obj); this.eyes = [];
-    if (B.eye && K.eye) for (const m of [1, -1]) { const e = new THREE.Mesh(eyeG, new THREE.MeshBasicMaterial({ color: K.eye })); e.position.set(m * B.eye[0], B.eye[1], B.eye[2]).sub(V(...B.J.head)); this.rig.bones.head.add(e); this.eyes.push(e); }
+    if (B.eye && K.eye) { const w = B.eye[0] * 3.6, face = this.sheet = ghostFace(this.u, w, K.rim, K.sheet), h = this.rig.bones.head, at = (x, y, z) => V(x, y, z).sub(V(...B.J.head)); if (face) { face.position.copy(at(0, B.eye[1], 0)); face.castShadow = this.rig.mesh.castShadow; h.add(face); } for (const i of [0, 1]) { const e = new THREE.Mesh(eyeG, new THREE.MeshBasicMaterial({ color: K.eye })); e.position.copy(face ? at(EYES[i][0] * w, B.eye[1], eyeZ * w) : at((i ? -1 : 1) * B.eye[0], B.eye[1], B.eye[2])); h.add(e); this.eyes.push(e); } }
     G.ghosts.push(this); if (!o.silent) { G.audio.screech(this.pos, kind === 'nan' ? 'tenant' : kind, .5); } this.set(o.state || 'spawn'); this.up = V(0, 1, 0); this.fwd = V(0, 0, 1); this.home = pos.clone();
   }
   get present() { return !this.dead && this.dis < .6 && this.alpha > .3; }
@@ -62,7 +63,7 @@ export class Ghost {
   pop() { if (this.dead) return; this.dead = true; this.dis = .3; G.audio.whisper(this.pos, { n: 3, v: .3 }); this.onDeath?.(this); G.stats.dispelled++; }
   vanish() { if (this.dead) return; this.dead = true; this.dis = Math.max(this.dis, .2); this.onGone?.(this); }
   remove() { this.evictAll(); this.gone = true; this.dead = true; }
-  free() { G.scene.remove(this.obj); this.mat.dispose(); this.rig.mesh.skeleton.dispose(); }
+  free() { G.scene.remove(this.obj); this.mat.dispose(); this.sheet?.material.dispose(); this.rig.mesh.skeleton.dispose(); }
   grabbed(on) { this.isHeld = on; this.heldT = this.big ? 1.6 : 3.2; this.pitchA = 0; this.spin = 0; this.vel.set(0, 0, 0); if (on) { this.set('hunt'); G.audio.screech(this.pos, this.kind, .5); this.evictAll(); } }
   scare() { if (this.kind === 'nan') return false; if (this.hallu) { this.pop(); return true; } const weak = this.kind === 'tenant' || this.kind === 'crawler' && this.hp < this.maxhp * .6; if (weak && !this.o.brave) { this.set('flee'); G.player.scared++; G.stats.scared++; G.ghostSay(this, 'flee'); this.onScared?.(this); return true; } this.vel.addScaledVector(this.toP().setY(0).normalize(), -5); this.cool = Math.max(this.cool, 1.1); this.jolt = 1; if (this.state === 'wind' || this.state === 'lift') this.set('hunt'); return false; }
   flee(dt) { const d = this.toP().setY(0).normalize(); this.vel.x = damp(this.vel.x, -d.x * 7, 6, dt); this.vel.z = damp(this.vel.z, -d.z * 7, 6, dt); this.pos.addScaledVector(this.vel, dt); this.yaw = Math.atan2(this.vel.x, this.vel.z); this.disT = 1; if (this.dis > .96) { this.dead = true; this.gone = true; this.onDeath?.(this); } }

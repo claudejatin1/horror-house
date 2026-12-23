@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "assets": "node tools/pack-assets.mjs"
   },
   "devDependencies": { "esbuild": "^0.25.0" }
 }
