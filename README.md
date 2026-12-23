@@ -86,7 +86,7 @@ Three.js with plain ES modules. Textures, bodies, furniture, music and most soun
 | `src/story.js`, `src/lore.js`, `src/dialogue.js` | Chapters, endings, documents, lines |
 | `src/player.js` | Movement, fists, grabbing, finishers, the mirror body |
 | `src/ghosts.js`, `src/boss.js` | Enemy behaviour |
-| `src/ghostface.js`, `src/ghostmedia.js` | The ghosts' cloth face, and the packed picture and recording (generated) |
+| `src/ghostface.js`, `src/ghostmedia.js` | The ghosts' block face, and the packed picture and recording (generated) |
 | `src/horror.js` | The director that picks scares, real and imagined |
 | `src/layout.js`, `src/house.js`, `src/furniture.js`, `src/kit.js`, `src/props.js` | The house |
 | `src/render.js`, `src/fx.js`, `src/textures.js`, `src/sculpt.js` | Lighting, effects, materials, bodies |
