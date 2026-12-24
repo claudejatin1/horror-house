@@ -97,12 +97,6 @@ function sync(dt) {
 let t0 = 0; function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (G.ready) sync(dt); } requestAnimationFrame(loop); G.padSync = sync;
 
 // ---- phone things ------------------------------------------------------------------
-const fill = async () => { try { await doc.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* the browser said no, play in the page */ } };
-if (document.fullscreenEnabled && doc.requestFullscreen) {
-  G.fullscreen = () => document.fullscreenElement ? document.exitFullscreen().catch(() => { }) : fill();
-  // starting or resuming a game takes the whole screen
-  root.addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; if (/^(go\d|ch\d|continue|resume)$/.test(a || '') && !document.fullscreenElement) fill(); }, true);
-}
 let awake = null; const wake = async () => { try { if (!awake || awake.released) awake = await navigator.wakeLock?.request('screen'); } catch { awake = null; } };
 addEventListener('pointerup', () => { if (!G.ready) return; const c = G.audio?.c; if (c && c.state !== 'running' && G.state !== 'pause') c.resume?.().catch?.(() => { }); if (G.state === 'play') wake(); }); // phones stop sound after a call or a lock
 
