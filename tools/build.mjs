@@ -10,6 +10,7 @@ for (const [page, entry, name] of [['index.html', 'src/main.js', 'the-house-wont
   const js = await build({ entryPoints: [root + entry], bundle: true, format: 'esm', target: 'es2022', minify: true, write: false, legalComments: 'inline', alias: { three: root + 'vendor/three.module.js' } });
   const code = js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   const html = read(page)
+    .replace(/<!-- install -->[\s\S]*<!-- \/install -->\n/, '')
     .replace(/<link rel="stylesheet" href="\.\/([^"]*)">/g, (_, f) => `<style>\n${fonts(read(f))}</style>`)
     .replace(/<script type="importmap">.*?<\/script>\n?/s, '')
     .replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">${code}</script>`);

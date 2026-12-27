@@ -5,6 +5,20 @@
 <title>The House Won't Let You Die</title>
 <meta name="claude:search" content="A first-person horror brawler that runs in the browser. You play Brick Maddox, an enormous man in bunny slippers who refuses to leave his haunted house and evicts its ghosts by hand. Five chapters, five kinds of ghost, a three-phase final boss and four endings.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- install -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="The House">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+// Lets the browser install the game and play it offline (sw.js). A double-clicked file has no web address, so it skips this.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+<!-- /install -->
 <link rel="stylesheet" href="./style.css">
 <script>
 // Phones get the touch version. Add ?desktop to the address to stay here.

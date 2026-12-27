@@ -11,6 +11,12 @@ Five chapters, five kinds of ghost, a three-phase final boss, 15 documents, 6 ev
 
 Phones that open the first link are sent to the mobile page. Add `?desktop` to stay on the computer version.
 
+## Install it
+
+On the [live page](https://claudejatin1.github.io/horror-house/), choose **Install app** or **Add to Home screen** in the browser menu. On an iPhone use Share, then *Add to Home Screen*. The game gets its own icon, opens full screen and works offline.
+
+`manifest.webmanifest`, `icons/` and `sw.js` make this work. `sw.js` fetches new files whenever there is a connection, so it needs no change when the game is updated.
+
 ## Run it yourself
 
 **Quickest:** build the single file once, then double click it. No server needed.
